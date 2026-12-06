@@ -1,0 +1,25 @@
+Package: flowkitr
+Type: Package
+Title: Flow Cytometry Analysis with Gating-ML 2.0 and FlowJo Workspace
+        Support
+Version: 0.1.0
+Authors@R: person("flowkitr", "authors", role = c("aut", "cre"), email = "flowkitr@example.com")
+Description: An R implementation of the functionality of the Python package
+    FlowKit. Reads and writes Flow Cytometry Standard (FCS) files, applies
+    compensation and transformations (linear, log, Logicle, Hyperlog, inverse
+    hyperbolic sine, and FlowJo log and biex), builds gating strategies with
+    rectangle, polygon, ellipsoid, quadrant and Boolean gates, imports and
+    exports Gating-ML 2.0 documents and FlowJo 10 workspaces, and analyzes and
+    plots gated samples. Does not depend on flowCore, flowWorkspace or CytoML.
+License: BSD_3_clause + file LICENSE
+Encoding: UTF-8
+Depends: R (>= 4.1.0)
+Imports: R6, xml2, stats, grDevices, utils, grid, parallel, tools
+Suggests: ggplot2, jsonlite, arrow, testthat (>= 3.0.0)
+Config/testthat/edition: 3
+Roxygen: list(markdown = TRUE, r6 = FALSE)
+NeedsCompilation: yes
+Packaged: 2026-12-04 18:50:11 UTC; root
+Author: flowkitr authors [aut, cre]
+Maintainer: flowkitr authors <flowkitr@example.com>
+Config/roxygen2/version: 8.1.1

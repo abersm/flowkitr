@@ -1,0 +1,22 @@
+test_that("plot functions return ggplot objects", {
+  skip_if_not_installed("ggplot2")
+  s <- Sample$new(data1_path(), subsample = 2000)
+  s$apply_transform(LogicleTransform$new(1024, 0.5, 4.5, 0))
+  expect_s3_class(s$plot_scatter("FL1-H", "FL2-H"), "ggplot")
+  expect_s3_class(s$plot_scatter("FL1-H", "FL2-H", highlight_mask = s$get_channel_events("FL1-H") > 0.5), "ggplot")
+  expect_s3_class(s$plot_histogram("FL1-H"), "ggplot")
+  expect_s3_class(s$plot_contour("FL1-H", "FL2-H", fill = TRUE), "ggplot")
+  expect_s3_class(s$plot_channel("FL1-H"), "ggplot")
+  expect_s3_class(s$plot_scatter_matrix(c("FL1-H", "FL2-H")), "fk_plot_grid")
+  expect_error(s$plot_scatter("FL1-H", "FL2-H", event_mask = rep_len(FALSE, s$event_count)), "no events")
+  sess <- Session$new(fk_data("gate_ref", "gml", "gml_all_gates.xml"), data1_path())
+  sess$analyze_samples(use_mp = FALSE)
+  for (g in c("Polygon1", "Ellipse1", "Range1", "Rectangle1", "Quadrant1", "RatRange1", "ScalePar1")) {
+    expect_s3_class(sess$plot_gate("B07", g), "ggplot")
+  }
+  expect_error(sess$plot_gate("B07", "And1"), "Boolean gates")
+  expect_s3_class(sess$plot_scatter("B07", Dimension$new("FL1-H"), Dimension$new("FL2-H"), gate_name = "Polygon1"), "ggplot")
+  grDevices::pdf(NULL)
+  on.exit(grDevices::dev.off(), add = TRUE)
+  expect_silent(print(s$plot_scatter_matrix(c("FL1-H", "FL2-H"))))
+})

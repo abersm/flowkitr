@@ -1,0 +1,1390 @@
+#' ggplot2 correlation matrix
+#'
+#' Rewritten version of `corrplot::corrplot` from Taiyun Wei and Viliam Simko's excellent package corrplot that returns a ggplot object
+#' @param corr Correlation matrix or data frame. Must be square if `order` is not `"original"`. For general matrix, use `is.corr = FALSE`
+#' @param method Glyph used to display each cell. Options: `"circle"` (default), `"square"`, `"ellipse"`, `"number"`, `"shade"`, `"color"`, `"pie"`. Areas of circles and squares are proportional to the absolute value of the correlation
+#' @param type Part of the matrix to display. Options: `"full"` (default), `"lower"`, `"upper"`
+#' @param col Character vector of colors, distributed uniformly across `col.lim`. Default is `corr_col2("RdBu", 200)` when `is.corr = TRUE` or values have mixed signs, and `corr_col1("YlOrBr", 200)` otherwise
+#' @param col.lim Length 2 numeric vector giving the limits for assigning colors. Default is `c(-1, 1)` when `is.corr = TRUE` and the range of `corr` otherwise. When `is.corr = TRUE`, only the color legend is affected
+#' @param is.corr If `TRUE` (default), `corr` treated as correlation matrix (values `[-1, 1]`). If `FALSE`, `corr` is rescaled before plotting
+#' @param bg Background color of the cells. Default is `"white"`
+#' @param title Plot title. Default is `""` (no title)
+#' @param diag If `TRUE` (default), the principal diagonal is displayed. If `FALSE`, it is left empty
+#' @param outline Glyph outline for circles, squares, ellipses and color tiles (and the circle around pies). If `FALSE` (default), outline matches the fill. If `TRUE`, outline is `"black"`. Can also be a color
+#' @param mar Length 4 numeric vector of extra plot margins (bottom, left, top, right) in lines. Default is `c(0, 0, 0, 0)`
+#' @param addgrid.col Grid color. `NA` removes the grid. If `NULL` (default), grid is `NA` for `method = "color"` or `"shade"` and `"grey"` otherwise
+#' @param addCoef.col Color of correlation coefficients written on top of glyphs. If `NULL` (default), no coefficients added
+#' @param addCoefasPercent If `TRUE`, coefficients are displayed as percentages. Default is `FALSE`
+#' @param order Order of variables. Options: `"original"` (default), `"AOE"` (angular order of eigenvectors), `"FPC"` (first principal component), `"hclust"` (hierarchical clustering), `"alphabet"`
+#' @param hclust.method Agglomeration method passed to `stats::hclust`. Only relevant when `order = "hclust"`. Options: `"complete"` (default), `"ward"`, `"ward.D"`, `"ward.D2"`, `"single"`, `"average"`, `"mcquitty"`, `"median"`, `"centroid"`
+#' @param addrect Number of hierarchical clustering rectangles to draw. Only relevant when `order = "hclust"` and `type = "full"`. If `NULL` (default), no rectangles are drawn
+#' @param rect.col,rect.lwd Border color and line width (base graphics `lwd` units) of the clustering rectangles, respectively. Defaults are `"black"` and `2`, respectively
+#' @param tl.pos Position of variable labels. Options: `"lt"` (left and top, default for `type = "full"`), `"ld"` (left and diagonal, default for `type = "lower"`), `"td"` (top and diagonal, default for `type = "upper"`), `"l"` (left), `"d"` (diagonal), `"n"` (none). `TRUE` and `FALSE` are also accepted
+#' @param tl.cex Size of variable labels relative to `base_size`. Default is `1`
+#' @param tl.col Color of variable labels. Default is `"red"`
+#' @param tl.offset Distance between variable labels and matrix, in character widths. Default is `0.4`
+#' @param tl.srt Rotation (degrees) of top variable labels. Default is `90`
+#' @param cl.pos Position of color legend. Options: `"r"` (right, default for `type = "full"` or `"upper"`), `"b"` (bottom, default for `type = "lower"`), `"n"` (none). `TRUE` and `FALSE` are also accepted
+#' @param cl.length Number of labels on color legend. If `NULL` (default), it is `length(col) + 1` when 20 or fewer colors are used and `11` otherwise
+#' @param cl.cex Size of color legend labels relative to `base_size`. Default is `0.8`
+#' @param cl.ratio Width of the color legend relative to the matrix. Default is `0.15`
+#' @param cl.align.text Alignment of color legend labels. Options: `"c"` (center, default), `"l"` (left), `"r"` (right)
+#' @param cl.offset Distance between color legend labels and color bar, in character widths. Only relevant when `cl.align.text` is `"l"` or `"r"`, or when `cl.pos = "b"`. Default is `0.5`
+#' @param number.cex Size of numbers (coefficients, `NA` labels) relative to `base_size`. Default is `1`
+#' @param number.font Font face of numbers. Options: `1` (plain), `2` (bold, default), `3` (italic), `4` (bold italic)
+#' @param number.digits Number of decimal places for numbers. If `NULL` (default), `2` is used (or `0` when `addCoefasPercent = TRUE`)
+#' @param addshade Which cells get shading lines. Only relevant when `method = "shade"`. Options: `"negative"` (default), `"positive"`, `"all"`
+#' @param shade.lwd,shade.col Line width (base graphics `lwd` units) and color of shading lines. Defaults are `1` and `"white"`
+#' @param transKeepSign If `TRUE` (default), signs are kept when rescaling non-correlation matrix. Only relevant when `is.corr = FALSE`
+#' @param p.mat Matrix of p-values with same dimensions as `corr`. If `NULL` (default), no significance marking is done
+#' @param sig.level Significance level. When `insig = "label_sig"`, can be an increasing vector of levels (e.g. `c(0.001, 0.01, 0.05)`). Default is `0.05`
+#' @param insig How insignificant cells are marked. Options: `"pch"` (default, draw `pch` on top), `"p-value"` (write p-value), `"blank"` (blank out cell), `"n"` (do nothing), `"label_sig"` (mark significant cells with `pch`, repeated per level)
+#' @param pch Point shape (or character) used for marking. Default is `4`. When `insig = "label_sig"` and `pch` is not a character, `"*"` is used
+#' @param pch.col,pch.cex Color and size (relative to base graphics `cex`) of significance marks, respectively. Defaults are `"black"` and `3`, respectively
+#' @param plotCI Method for displaying confidence intervals. Options: `"n"` (default, none), `"square"`, `"circle"`, `"rect"`
+#' @param lowCI.mat,uppCI.mat Matrices of lower and upper confidence bounds. Only relevant when `plotCI` is not `"n"`
+#' @param na.label Label for `NA` cells (1 or 2 characters). If `"square"`, `NA` cells are filled with `na.label.col`. Default is `"?"`
+#' @param na.label.col Color used for `NA` cells. Default is `"black"`
+#' @param win.asp Aspect ratio of each cell (height/width). Values other than `1` are only allowed for `method = "circle"` or `"square"`. Default is `1`
+#' @param base_size Font size (in points) that corresponds to `cex = 1`. Default is `12`, matching base graphics on most devices
+#' @param x_axis_position Position of x axis. Options: `"top"` (default), `"bottom"`
+#' @returns ggplot object. `data` element is data frame with columns "xName", "yName", "x", "y", "corr" (and "p.value" when `p.mat` is supplied), equivalent to `corrPos` from `corrplot::corrplot`. Reordered matrix is stored in `attr(p, "corr")`
+#' @export
+#'
+#' @examples
+#' # M <- stats::cor(mtcars)
+#' # ggcorrplot(M)
+#' # ggcorrplot(M, method = "ellipse", type = "upper", order = "hclust")
+#' # ggcorrplot(M, method = "number", type = "lower", tl.col = "black")
+#' # ggcorrplot(M, order = "hclust", addrect = 3, method = "color", addCoef.col = "black")
+ggcorrplot <- function(
+    corr,
+    method = c("circle", "square", "ellipse", "number", "shade", "color", "pie"),
+    type = c("full", "lower", "upper"),
+    col = NULL,
+    col.lim = NULL,
+    is.corr = TRUE,
+    bg = "#FFFFFF",
+    title = "",
+    diag = TRUE,
+    outline = FALSE,
+    mar = c(0, 0, 0, 0),
+    addgrid.col = NULL,
+    addCoef.col = NULL,
+    addCoefasPercent = FALSE,
+    order = c("original", "AOE", "FPC", "hclust", "alphabet"),
+    hclust.method = c("complete", "ward", "ward.D", "ward.D2", "single", "average", "mcquitty", "median", "centroid"),
+    addrect = NULL,
+    rect.col = "#000000",
+    rect.lwd = 2,
+    tl.pos = NULL,
+    tl.cex = 1,
+    tl.col = "#FF0000",
+    tl.offset = 0.4,
+    tl.srt = 90,
+    cl.pos = NULL,
+    cl.length = NULL,
+    cl.cex = 0.8,
+    cl.ratio = 0.15,
+    cl.align.text = c("c", "l", "r"),
+    cl.offset = 0.5,
+    number.cex = 1,
+    number.font = 2,
+    number.digits = NULL,
+    addshade = c("negative", "positive", "all"),
+    shade.lwd = 1,
+    shade.col = "#FFFFFF",
+    transKeepSign = TRUE,
+    p.mat = NULL,
+    sig.level = 0.05,
+    insig = c("pch", "p-value", "blank", "n", "label_sig"),
+    pch = 4,
+    pch.col = "#000000",
+    pch.cex = 3,
+    plotCI = c("n", "square", "circle", "rect"),
+    lowCI.mat = NULL,
+    uppCI.mat = NULL,
+    na.label = "?",
+    na.label.col = "#000000",
+    win.asp = 1,
+    base_size = 12,
+    x_axis_position = "top") {
+  # Check inputs
+  method <- match.arg(method)
+  type <- match.arg(type)
+  order <- match.arg(order)
+  hclust.method <- match.arg(hclust.method)
+  addshade <- match.arg(addshade)
+  insig <- match.arg(insig)
+  plotCI <- match.arg(plotCI)
+  cl.align.text <- match.arg(cl.align.text)
+  if (is.data.frame(corr)) {
+    corr <- as.matrix(corr)
+  }
+  if (!is.matrix(corr)) {
+    Stop("In 'ggcorrplot', 'corr' must be a matrix or data frame")
+  }
+  if (win.asp != 1 && method %!in% c("circle", "square")) {
+    Stop("In 'ggcorrplot', 'win.asp' is only supported when 'method' is 'circle' or 'square'")
+  }
+  asp_rescale <- min(1, win.asp)/max(1, win.asp)
+  addgrid.col <- addgrid.col %||% switch(method, color = , shade = NA, "grey")
+  if (!is.corr && !transKeepSign && method %in% c("circle", "square", "ellipse", "shade", "pie")) {
+    Stop("In 'ggcorrplot', 'method' cannot be 'circle', 'square', 'ellipse', 'shade' or 'pie' when 'transKeepSign' is FALSE")
+  }
+  corr_finite <- corr[!is.na(corr)]
+  if (!is.null(col.lim) && (any(corr_finite < col.lim[1L]) || any(corr_finite > col.lim[2L]))) {
+    Stop(sprintf("In 'ggcorrplot', 'col.lim' must cover the range of 'corr'. Currently, range(corr) is %s to %s and 'col.lim' is %s to %s", min(corr_finite), max(corr_finite), col.lim[1L], col.lim[2L]))
+  }
+
+  # Constants
+  inv_pt <- 1/ggplot2::.pt
+
+  # Color limits
+  if (is.null(col.lim)) {
+    if (is.corr) {
+      col.lim <- c(-1, 1)
+    } else {
+      # Exclude diagonal from limits when it is hidden
+      z <- corr
+      if (!diag) {
+        diag(z) <- NA
+      }
+      col.lim <- c(min(z, na.rm = TRUE), max(z, na.rm = TRUE))
+    }
+  }
+  special_corr <- FALSE
+  if (is.corr) {
+    tol <- .Machine$double.eps^0.75
+    if (min(corr, na.rm = TRUE) < -1 - tol || max(corr, na.rm = TRUE) > 1 + tol) {
+      Stop("In 'ggcorrplot', values of 'corr' must be [-1, 1]. Use 'is.corr = FALSE' for a general matrix")
+    }
+    special_corr <- TRUE
+    if (col.lim[1L] < -1 || col.lim[2L] > 1) {
+      Stop("In 'ggcorrplot', 'col.lim' must be [-1, 1] when 'is.corr = TRUE'")
+    }
+  }
+
+  # Rescale non-correlation matrix
+  intercept <- 0
+  zoom <- 1
+  if (!is.corr) {
+    c_max <- max(corr, na.rm = TRUE)
+    c_min <- min(corr, na.rm = TRUE)
+    if (col.lim[1L] > c_min || col.lim[2L] < c_max) {
+      Stop("In 'ggcorrplot', 'corr' must be within the 'col.lim' interval")
+    }
+    diff_col_lim <- diff(col.lim)
+    if (diff_col_lim/(c_max - c_min) > 2) {
+      Warning("In 'ggcorrplot', 'col.lim' interval is too wide. Please set a suitable value")
+    }
+    if (c_max <= 0 || c_min >= 0 || !transKeepSign) {
+      # All negative, all positive, or sign not kept: transform to 0-1
+      intercept <- -col.lim[1L]
+      zoom <- 1/diff_col_lim
+    } else {
+      # Mixed signs: keep sign, transform to -1-1
+      zoom <- 1/max(abs(col.lim))
+      special_corr <- TRUE
+    }
+    corr <- (intercept + corr)*zoom
+  }
+  int <- intercept*zoom
+  col_lim2 <- int + col.lim*zoom
+  col <- col %||% if (is.corr || col.lim[1L]*col.lim[2L] < 0) corr_col2("RdBu", 200L) else corr_col1("YlOrBr", 200L)
+
+  # Reorder
+  dims <- dim(corr)
+  n <- dims[1L]
+  m <- dims[2L]
+  if (order != "original") {
+    corr_order <- function(corr, order, hclust.method) {
+      switch(
+        order,
+        AOE = {
+          z <- eigen(corr)$vectors[, 1L:2L]
+          e1 <- z[, 1L]
+          e2 <- z[, 2L]
+          order(ifelse(e1 > 0, atan(e2/e1), atan(e2/e1) + pi))
+        },
+        FPC = order(eigen(corr)$vectors[, 1L]),
+        hclust = {
+          hc <- stats::hclust(stats::as.dist(1 - corr), method = hclust.method)
+          stats::order.dendrogram(stats::as.dendrogram(hc))
+        },
+        alphabet = sort(rownames(corr)),
+        Stop(sprintf("In 'ggcorrplot', 'order' must be 'original', 'AOE', 'FPC', 'hclust', or 'alphabet'. Currently, 'order' is '%s'", order))
+      )
+    }
+    ord <- corr_order(corr, order = order, hclust.method = hclust.method)
+    corr <- corr[ord, ord]
+    if (!is.null(p.mat)) {
+      p.mat <- p.mat[ord, ord]
+    }
+    if (!is.null(lowCI.mat)) {
+      lowCI.mat <- lowCI.mat[ord, ord]
+    }
+    if (!is.null(uppCI.mat)) {
+      uppCI.mat <- uppCI.mat[ord, ord]
+    }
+  }
+  rownames(corr) <- rownames(corr) %||% seq_len(n)
+  colnames(corr) <- colnames(corr) %||% seq_len(m)
+
+  # Cells to display ("type" and "diag")
+  idx_show <- matrix(TRUE, nrow = n, ncol = m)
+  if (type == "upper") {
+    idx_show[row(idx_show) > col(idx_show)] <- FALSE
+  } else if (type == "lower") {
+    idx_show[row(idx_show) < col(idx_show)] <- FALSE
+  }
+  if (!diag) {
+    idx_show[row(idx_show) == col(idx_show)] <- FALSE
+  }
+  get_pos <- function(mat) {
+    idx <- which(idx_show & is.finite(mat), arr.ind = TRUE)
+    x <- idx[, 2L]
+    row <- idx[, 1L]
+    vec_to_df(
+      x = x,
+      y = n + 1L - row,
+      value = mat[idx],
+      row = row,
+      col = x
+    )
+  }
+  pos <- get_pos(corr)
+  pos_na <- if (anyNA(corr) && is.character(na.label)) {
+    idx <- which(idx_show & is.na(corr), arr.ind = TRUE)
+    vec_to_df(
+      x = idx[, 2L],
+      y = n + 1L - idx[, 1L]
+    )
+  } else {
+    NULL
+  }
+  all_x <- c(pos$x, pos_na$x)
+  all_y <- c(pos$y, pos_na$y)
+  if (length(all_x) == 0L) {
+    Stop("In 'ggcorrplot', there are no cells to display")
+  }
+  n1 <- min(all_y)
+  n2 <- max(all_y)
+  m1 <- min(all_x)
+  m2 <- max(all_x)
+  nn <- max(1L, n2 - n1)
+  mm <- max(1L, m2 - m1)
+  row_names <- rownames(corr)[(n + 1L - n2):(n + 1L - n1)]
+  col_names <- colnames(corr)[m1:m2]
+  dat <- pos$value
+  n_dat <- length(dat)
+
+  # Colors
+  corr_color_index <- function(x, n_col, special) {
+    if (special) x <- (x + 1)/2
+    x[x <= 0] <- 0
+    x[x >= 1] <- 1 - 1e-16
+    floor(x*n_col) + 1L
+  }
+  col_fill <- col[corr_color_index(dat, n_col = length(col), special = special_corr)]
+  col_border <- if (identical(outline, FALSE)) {
+    col_fill
+  } else if (identical(outline, TRUE)) {
+    rep_len("black", n_dat)
+  } else if (is.character(outline)) {
+    rep_len(outline, n_dat)
+  } else {
+    Stop("In 'ggcorrplot', 'outline' must be TRUE, FALSE, or a color")
+  }
+  pos$fill <- col_fill
+  pos$border <- col_border
+
+  # Label and legend positions
+  if (identical(tl.pos, FALSE)) {
+    tl.pos <- "n"
+  }
+  if (is.null(tl.pos) || identical(tl.pos, TRUE)) {
+    tl.pos <- switch(type, full = "lt", lower = "ld", upper = "td")
+  }
+  tl.pos <- match.arg(tl.pos, c("lt", "ld", "td", "l", "d", "n"))
+  if (tl.pos == "td" && type != "upper") {
+    Stop("In 'ggcorrplot', 'type' must be 'upper' when 'tl.pos' is 'td'")
+  }
+  if (tl.pos == "ld" && type != "lower") {
+    Stop("In 'ggcorrplot', 'type' must be 'lower' when 'tl.pos' is 'ld'")
+  }
+  if (identical(cl.pos, FALSE)) {
+    cl.pos <- "n"
+  }
+  if (is.null(cl.pos) || identical(cl.pos, TRUE)) {
+    cl.pos <- switch(type, full = "r", lower = "b", upper = "r")
+  }
+  cl.pos <- match.arg(cl.pos, c("r", "b", "n"))
+  number.digits <- number.digits %||% if (addCoefasPercent) 0L else 2L
+  if (number.digits %% 1 != 0 || number.digits < 0) {
+    Stop("In 'ggcorrplot', 'number.digits' must be a non-negative whole number")
+  }
+
+  # Base graphics character width is 0.9 em
+  layers <- list()
+  add <- function(...) {
+    layers <<- c(layers, list(...))
+  }
+
+  # Mapping
+  aes_xy <- ggplot2::aes(
+    x = .data$x,
+    y = .data$y
+  )
+  aes_rect <- ggplot2::aes(
+    xmin = .data$xmin,
+    xmax = .data$xmax,
+    ymin = .data$ymin,
+    ymax = .data$ymax
+  )
+  aes_poly <- ggplot2::aes(
+    x = .data$x,
+    y = .data$y,
+    group = .data$group,
+    fill = .data$fill,
+    colour = .data$border
+  )
+  aes_seg <- ggplot2::aes(
+    x = .data$x,
+    y = .data$y,
+    xend = .data$xend,
+    yend = .data$yend
+  )
+  aes_text <- ggplot2::aes(
+    x = .data$x,
+    y = .data$y,
+    label = .data$label,
+    colour = .data$colour
+  )
+
+  # Tiles
+  tiles <- function(x, y, w = 1, h = w, ...) {
+    vec_to_df(
+      xmin = x - w/2,
+      xmax = x + w/2,
+      ymin = y - h/2,
+      ymax = y + h/2,
+      ...
+    )
+  }
+
+  # Cell background
+  if (n_dat > 0L) {
+    add(ggplot2::geom_rect(
+      data = tiles(pos$x, pos$y),
+      mapping = aes_rect,
+      fill = bg,
+      colour = bg,
+      linewidth = inv_pt
+    ))
+  }
+  corr_circle <- function(pos, r, ry = r, n_points = 100L) {
+    theta <- seq(0, 2*pi, length.out = n_points + 1L)[-1L]
+    n_pos <- length(pos$x)
+    idx <- rep(seq_len(n_pos), each = n_points)
+    vec_to_df(
+      x = pos$x[idx] + r[idx]*cos(theta),
+      y = pos$y[idx] + ry[idx]*sin(theta),
+      group = idx,
+      fill = if (is.null(pos$fill)) NA_character_ else pos$fill[idx],
+      border = if (is.null(pos$border)) NA_character_ else pos$border[idx]
+    )
+  }
+  if (plotCI == "n" && n_dat > 0L) {
+    switch(
+      method,
+      circle = {
+        r <- asp_rescale*0.9*sqrt(abs(dat))/2
+        add(ggplot2::geom_polygon(
+          data = corr_circle(pos, r = r, ry = r/win.asp),
+          mapping = aes_poly,
+          linewidth = inv_pt
+        ))
+      },
+      ellipse = {
+        corr_ellipse <- function(pos, n_points = 99L) {
+          k <- seq(0, 2*pi, length.out = n_points)
+          rho <- pmin(1, pmax(-1, pos$value))
+          idx <- rep(seq_along(rho), each = n_points)
+          half_angle <- acos(rho[idx])/2
+          vec_to_df(
+            x = pos$x[idx] + 0.85*cos(k + half_angle)/2,
+            y = pos$y[idx] + 0.85*cos(k - half_angle)/2,
+            group = idx,
+            fill = pos$fill[idx],
+            border = pos$border[idx]
+          )
+        }
+        add(ggplot2::geom_polygon(
+          data = corr_ellipse(pos),
+          mapping = aes_poly,
+          linewidth = inv_pt
+        ))
+      },
+      number = {
+        z <- vec_to_df(
+          x = pos$x,
+          y = pos$y,
+          label = format(round((dat - int)*(if (addCoefasPercent) 100 else 1)/zoom, number.digits), nsmall = number.digits),
+          colour = col_fill
+        )
+        add(ggplot2::geom_text(
+          data = z,
+          mapping = aes_text,
+          size = number.cex*base_size/ggplot2::.pt,
+          fontface = number.font
+        ))
+      },
+      pie = {
+        r <- rep_len(0.5*0.85, n_dat)
+        z <- corr_circle(pos, r = r, ry = r)
+        add(ggplot2::geom_polygon(
+          data = z,
+          mapping = ggplot2::aes(x = .data$x, y = .data$y, group = .data$group, colour = .data$border),
+          fill = NA,
+          linewidth = inv_pt
+        ))
+        corr_pie <- function(pos) {
+          theta <- pos$value*2*pi
+          out <- lapply(seq_along(theta), function(i) {
+            n_k <- ceiling(0.5*100*abs(theta[i])/pi)
+            if (n_k == 0) return(NULL)
+            k <- seq(pi/2, pi/2 - theta[i], length.out = n_k)
+            vec_to_df(
+              x = pos$x[i] + 0.85*c(0, cos(k)/2),
+              y = pos$y[i] + 0.85*c(0, sin(k)/2),
+              group = i,
+              fill = pos$fill[i],
+              border = pos$border[i]
+            )
+          })
+          out <- out[lengths(out) > 0L]
+          if (length(out) == 0L) return(NULL)
+          do.call(rbind, out)
+        }
+        z <- corr_pie(pos)
+        if (!is.null(z)) {
+          add(ggplot2::geom_polygon(
+            data = z,
+            mapping = aes_poly,
+            colour = "black",
+            linewidth = inv_pt
+          ))
+        }
+      },
+      shade = {
+        z <- tiles(pos$x, pos$y, fill = col_fill)
+        add(ggplot2::geom_rect(
+          data = z,
+          mapping = ggplot2::aes(
+            xmin = .data$xmin,
+            xmax = .data$xmax,
+            ymin = .data$ymin,
+            ymax = .data$ymax,
+            fill = .data$fill
+          ),
+          colour = addgrid.col,
+          linewidth = inv_pt
+        ))
+        corr_shade <- function(pos, addshade) {
+          rho <- pos$value
+          idx_pos <- addshade %in% c("positive", "all") & rho > 0
+          idx_neg <- addshade %in% c("negative", "all") & rho < 0
+          build <- function(idx, sign) {
+            if (!any(idx)) return(NULL)
+            x <- rep(pos$x[idx], each = 3L)
+            y <- rep(pos$y[idx], each = 3L)
+            # 3 parallel lines per cell: lower-left, diagonal, upper-right
+            vec_to_df(
+              x = x + c(-0.5, -0.5, 0),
+              y = y + sign*c(0, -0.5, -0.5),
+              xend = x + c(0, 0.5, 0.5),
+              yend = y + sign*c(0.5, 0.5, 0)
+            )
+          }
+          out <- rbind(build(idx_pos, 1), build(idx_neg, -1))
+          if (is.null(out) || nrow(out) == 0L) return(NULL)
+          out
+        }
+        z <- corr_shade(pos, addshade = addshade)
+        if (!is.null(z)) {
+          add(ggplot2::geom_segment(
+            data = z,
+            mapping = aes_seg,
+            colour = shade.col,
+            linewidth = shade.lwd/ggplot2::.pt
+          ))
+        }
+      },
+      square = {
+        s <- asp_rescale*sqrt(abs(dat))
+        z <- tiles(pos$x, pos$y, w = s, h = s/win.asp, fill = col_fill, border = col_border)
+        add(ggplot2::geom_rect(
+          data = z,
+          mapping = ggplot2::aes(
+            xmin = .data$xmin,
+            xmax = .data$xmax,
+            ymin = .data$ymin,
+            ymax = .data$ymax,
+            fill = .data$fill,
+            colour = .data$border
+          ),
+          linewidth = inv_pt
+        ))
+      },
+      color = {
+        z <- tiles(pos$x, pos$y, fill = col_fill, border = col_border)
+        add(ggplot2::geom_rect(
+          data = z,
+          mapping = ggplot2::aes(
+            xmin = .data$xmin,
+            xmax = .data$xmax,
+            ymin = .data$ymin,
+            ymax = .data$ymax,
+            fill = .data$fill,
+            colour = .data$border
+          ),
+          linewidth = inv_pt
+        ))
+      }
+    )
+  }
+
+  # NA cells
+  if (!is.null(pos_na) && nrow(pos_na) > 0L) {
+    if (na.label == "square") {
+      add(ggplot2::geom_rect(
+        data = tiles(pos_na$x, pos_na$y),
+        mapping = aes_rect,
+        fill = na.label.col,
+        colour = na.label.col,
+        linewidth = inv_pt
+      ))
+    } else if (nchar(na.label) %in% 1L:2L) {
+      add(ggplot2::geom_rect(
+        data = tiles(pos_na$x, pos_na$y),
+        mapping = aes_rect,
+        fill = bg,
+        colour = bg,
+        linewidth = inv_pt
+      ))
+      z <- vec_to_df(
+        x = pos_na$x,
+        y = pos_na$y,
+        label = na.label,
+        colour = na.label.col
+      )
+      add(ggplot2::geom_text(
+        data = z,
+        mapping = aes_text,
+        size = number.cex*base_size/ggplot2::.pt,
+        fontface = number.font
+      ))
+    } else {
+      Stop("In 'ggcorrplot', 'na.label' must be 'square' or have 1-2 characters")
+    }
+  }
+
+  # Grid
+  if (!is.na(addgrid.col)) {
+    add(ggplot2::geom_rect(
+      data = tiles(all_x, all_y),
+      mapping = aes_rect,
+      fill = NA,
+      colour = addgrid.col,
+      linewidth = inv_pt
+    ))
+  }
+
+  # Confidence intervals
+  if (plotCI != "n") {
+    if (is.null(lowCI.mat) || is.null(uppCI.mat)) {
+      Stop("In 'ggcorrplot', 'lowCI.mat' and 'uppCI.mat' are required when 'plotCI' is not 'n'")
+    }
+    pos_low <- get_pos(lowCI.mat)
+    pos_upp <- get_pos(uppCI.mat)
+    low <- pos_low$value
+    upp <- pos_upp$value
+    if (length(low) != n_dat || length(upp) != n_dat) {
+      Stop("In 'ggcorrplot', 'lowCI.mat' and 'uppCI.mat' must have the same missing values as 'corr'")
+    }
+    idx <- abs(upp) > abs(low)
+    big_abs <- ifelse(idx, upp, low)
+    small_abs <- ifelse(idx, low, upp)
+    same_sign <- sign(upp*low) > 0
+    n_col <- length(col)
+    z <- n_col/2
+    col_big <- col[pmin(n_col, pmax(1L, ceiling((big_abs + 1)*z)))]
+    col_small <- col[pmin(n_col, pmax(1L, ceiling((small_abs + 1)*z)))]
+    big_fill <- ifelse(same_sign, col_fill, col_big)
+    small_fill <- ifelse(same_sign, bg, col_small)
+    small_border <- ifelse(same_sign, col_fill, col_small)
+    if (plotCI == "circle") {
+      r <- 0.95*sqrt(abs(big_abs))/2
+      z <- corr_circle(vec_to_df(
+        x = pos_upp$x,
+        y = pos_upp$y,
+        fill = big_fill,
+        border = big_fill
+      ), r = r, ry = r/win.asp)
+      add(ggplot2::geom_polygon(
+        data = z,
+        mapping = aes_poly,
+        linewidth = inv_pt
+      ))
+      r <- 0.95*sqrt(abs(small_abs))/2
+      z <- corr_circle(vec_to_df(
+        x = pos_low$x,
+        y = pos_low$y,
+        fill = small_fill,
+        border = small_border
+      ), r = r, ry = r/win.asp)
+      add(ggplot2::geom_polygon(
+        data = z,
+        mapping = aes_poly,
+        linewidth = inv_pt
+      ))
+    } else if (plotCI == "square") {
+      aes_fill_rect <- ggplot2::aes(
+        xmin = .data$xmin,
+        xmax = .data$xmax,
+        ymin = .data$ymin,
+        ymax = .data$ymax,
+        fill = .data$fill,
+        colour = .data$border
+      )
+      s <- sqrt(abs(big_abs))
+      add(ggplot2::geom_rect(
+        data = tiles(pos_upp$x, pos_upp$y, w = s, h = s/win.asp, fill = big_fill, border = big_fill),
+        mapping = aes_fill_rect,
+        linewidth = inv_pt
+      ))
+      s <- sqrt(abs(small_abs))
+      add(ggplot2::geom_rect(
+        data = tiles(pos_low$x, pos_low$y, w = s, h = s/win.asp, fill = small_fill, border = small_border),
+        mapping = aes_fill_rect,
+        linewidth = inv_pt
+      ))
+    } else {
+      w <- 0.25
+      z <- vec_to_df(
+        xmin = pos_upp$x - w,
+        xmax = pos_upp$x + w,
+        ymin = pos_upp$y + small_abs/2,
+        ymax = pos_upp$y + big_abs/2,
+        fill = col_fill
+      )
+      add(ggplot2::geom_rect(
+        data = z,
+        mapping = ggplot2::aes(xmin = .data$xmin, xmax = .data$xmax, ymin = .data$ymin, ymax = .data$ymax, fill = .data$fill, colour = .data$fill),
+        linewidth = inv_pt
+      ))
+      z <- vec_to_df(
+        x = rep(pos$x, 3L) - w,
+        xend = rep(pos$x, 3L) + w,
+        y = rep(pos$y, 3L) + c(dat, upp, low)/2
+      )
+      z$yend <- z$y
+      add(ggplot2::geom_segment(
+        data = z,
+        mapping = aes_seg,
+        colour = "black",
+        linewidth = inv_pt
+      ))
+      z <- vec_to_df(
+        x = pos_low$x - 0.5,
+        xend = pos_low$x + 0.5,
+        y = pos_low$y,
+        yend = pos_low$y
+      )
+      add(ggplot2::geom_segment(
+        data = z,
+        mapping = aes_seg,
+        colour = "grey70",
+        linetype = 3L,
+        linewidth = inv_pt
+      ))
+    }
+  }
+
+  # Coefficients
+  if (!is.null(addCoef.col) && method != "number" && n_dat > 0L) {
+    z <- vec_to_df(
+      x = pos$x,
+      y = pos$y,
+      label = format(round((dat - int)*(if (addCoefasPercent) 100 else 1)/zoom, number.digits), nsmall = number.digits),
+      colour = addCoef.col
+    )
+    add(ggplot2::geom_text(
+      data = z,
+      mapping = aes_text,
+      size = number.cex*base_size/ggplot2::.pt,
+      fontface = number.font
+    ))
+  }
+
+  # Significance
+  p_values <- NULL
+  if (!is.null(p.mat)) {
+    pos_p <- get_pos(p.mat)
+    p_values <- pos_p$value
+    if (length(p_values) != n_dat) {
+      Warning("In 'ggcorrplot', 'p.mat' and 'corr' have different missing values")
+    }
+  }
+  if (!is.null(p.mat) && insig != "n") {
+    if (!is.null(rownames(p.mat)) && (!identical(colnames(p.mat), colnames(corr)) || !identical(rownames(p.mat), rownames(corr)))) {
+      Warning("In 'ggcorrplot', 'p.mat' and 'corr' may not be paired: their row and column names differ")
+    }
+    if (insig == "label_sig") {
+      if (!is.character(pch)) pch <- "*"
+      n_levels <- length(sig.level)
+      sig_label <- rep_len(NA_character_, length(p_values))
+      if (n_levels == 1L) {
+        sig_label[p_values < sig.level] <- pch
+      } else {
+        for (i in seq_len(n_levels)) {
+          lvl <- n_levels + 1L - i
+          idx <- if (i == n_levels) p_values < sig.level[lvl] else p_values < sig.level[lvl] & p_values > sig.level[lvl - 1L]
+          sig_label[idx] <- strrep(pch, i)
+        }
+      }
+      idx <- !is.na(sig_label)
+      if (any(idx)) {
+        z <- vec_to_df(
+          x = pos_p$x[idx],
+          y = pos_p$y[idx],
+          label = sig_label[idx],
+          colour = pch.col
+        )
+        add(ggplot2::geom_text(
+          data = z,
+          mapping = aes_text,
+          size = pch.cex*base_size/ggplot2::.pt
+        ))
+      }
+    } else if (any(idx <- p_values > sig.level)) {
+      z <- vec_to_df(
+        x = pos_p$x[idx],
+        y = pos_p$y[idx]
+      )
+      if (insig == "pch") {
+        # Base symbol size is 7.2pt per cex, base lwd 2 for marks
+        stroke <- 2*2/ggplot2::.stroke
+        add(ggplot2::geom_point(
+          data = z,
+          mapping = aes_xy,
+          shape = pch,
+          colour = pch.col,
+          size = (7.2*pch.cex*base_size/12 - stroke*ggplot2::.stroke/2)/ggplot2::.pt,
+          stroke = stroke
+        ))
+      } else if (insig == "p-value") {
+        z$label <- as.character(round(p_values[idx], number.digits))
+        z$colour <- pch.col
+        add(ggplot2::geom_text(
+          data = z,
+          mapping = aes_text,
+          size = base_size/ggplot2::.pt
+        ))
+      } else if (insig == "blank") {
+        add(ggplot2::geom_rect(
+          data = tiles(z$x, z$y),
+          mapping = aes_rect,
+          fill = bg,
+          colour = addgrid.col,
+          linewidth = inv_pt
+        ))
+      }
+    }
+  }
+
+  # Color legend
+  corr_text_layer <- function(data, size, pad_pt = 0, parse = FALSE) {
+    data$hjust <- data$hjust %||% 0.5
+    data$vjust <- data$vjust %||% 0.5
+    data$angle <- data$angle %||% 0
+    mapping <- ggplot2::aes(
+      x = .data$x,
+      y = .data$y,
+      label = .data$label,
+      colour = .data$colour,
+      hjust = .data$hjust,
+      vjust = .data$vjust,
+      angle = .data$angle
+    )
+    if (pad_pt <= 0) {
+      ggplot2::geom_text(
+        data = data,
+        mapping = mapping,
+        size = size,
+        parse = parse
+      )
+    } else {
+      ggplot2::geom_label(
+        data = data,
+        mapping = mapping,
+        size = size,
+        parse = parse,
+        fill = NA,
+        border.colour = NA,
+        linewidth = 0,
+        label.r = grid::unit(0, "pt"),
+        label.padding = grid::unit(pad_pt, "pt")
+      )
+    }
+  }
+  margin_extra <- list(t = NULL, r = NULL, b = NULL, l = NULL)
+  if (cl.pos != "n") {
+    idx_range <- corr_color_index(col_lim2, n_col = length(col), special = special_corr)
+    colbar <- col[idx_range[1L]:idx_range[2L]]
+    n_colbar <- length(colbar)
+    cl.length <- cl.length %||% if (n_colbar > 20L) 11L else n_colbar + 1L
+    cl_labels <- as.character(round(seq(col.lim[1L], col.lim[2L], length.out = cl.length), 2L))
+    at <- seq(0, 1, length.out = cl.length)
+    rat1 <- 0.3
+    rat2 <- c(0.3, 0.36)
+    longest_cl <- max(grid::unit(rep_len(cl.cex*base_size/12, cl.length), "strwidth", data = as.list(cl_labels)))
+    if (cl.pos == "r") {
+      xl <- c(m2 + 0.5 + mm*0.02, m2 + 0.5 + mm*cl.ratio)
+      yl <- c(n1 - 0.5, n2 + 0.5)
+      xgap <- diff(xl)
+      breaks <- seq(yl[1L], yl[2L], length.out = n_colbar + 1L)
+      z <- vec_to_df(
+        xmin = xl[1L],
+        xmax = xl[1L] + xgap*rat1,
+        ymin = breaks[-(n_colbar + 1L)],
+        ymax = breaks[-1L],
+        fill = colbar
+      )
+      at <- at*diff(yl) + yl[1L]
+      seg <- vec_to_df(
+        x = xl[1L] + xgap*rat2[1L],
+        xend = xl[1L] + xgap*rat2[2L],
+        y = at,
+        yend = at
+      )
+      label_x <- xl[1L] + xgap*max(rat1, rat2)
+      z_text <- switch(
+        cl.align.text,
+        c = vec_to_df(x = (label_x + xl[2L])/2, y = at, hjust = 0.5),
+        l = vec_to_df(x = label_x, y = at, hjust = 0),
+        r = vec_to_df(x = xl[2L], y = at, hjust = 1)
+      )
+      z_text$vjust <- 0.5
+      margin_extra$r <- switch(
+        cl.align.text,
+        c = 0.5*longest_cl,
+        l = longest_cl + grid::unit(cl.offset*cl.cex*0.9*base_size, "pt"),
+        r = NULL
+      )
+    } else {
+      xl <- c(m1 - 0.5, m2 + 0.5)
+      yl <- c(n1 - 0.5 - nn*cl.ratio, n1 - 0.5 - nn*0.02)
+      ygap <- diff(yl)
+      breaks <- seq(xl[1L], xl[2L], length.out = n_colbar + 1L)
+      z <- vec_to_df(
+        xmin = breaks[-(n_colbar + 1L)],
+        xmax = breaks[-1L],
+        ymin = yl[2L] - ygap*rat1,
+        ymax = yl[2L],
+        fill = colbar
+      )
+      at <- at*diff(xl) + xl[1L]
+      seg <- vec_to_df(
+        x = at,
+        xend = at,
+        y = yl[2L] - ygap*rat2[1L],
+        yend = yl[2L] - ygap*rat2[2L]
+      )
+      z_text <- vec_to_df(
+        x = at,
+        y = yl[2L] - ygap*max(rat1, rat2),
+        hjust = 0.5,
+        vjust = 1
+      )
+      margin_extra$b <- grid::unit(1.2*base_size*cl.cex + cl.offset*cl.cex*0.9*base_size, "pt")
+      margin_extra$r <- margin_extra$l <- 0.5*longest_cl
+    }
+    z$border <- z$fill
+    add(ggplot2::geom_rect(
+      data = z,
+      mapping = ggplot2::aes(
+        xmin = .data$xmin,
+        xmax = .data$xmax,
+        ymin = .data$ymin,
+        ymax = .data$ymax,
+        fill = .data$fill,
+        colour = .data$border
+      ),
+      linewidth = inv_pt
+    ))
+    add(ggplot2::geom_rect(
+      data = vec_to_df(
+        xmin = min(z$xmin),
+        xmax = max(z$xmax),
+        ymin = min(z$ymin),
+        ymax = max(z$ymax)
+      ),
+      mapping = aes_rect,
+      fill = NA,
+      colour = "black",
+      linewidth = inv_pt
+    ))
+    add(ggplot2::geom_segment(
+      data = seg,
+      mapping = aes_seg,
+      colour = "black",
+      linewidth = inv_pt
+    ))
+    z_text$label <- cl_labels
+    z_text$colour <- "black"
+    pad <- if (cl.pos == "b" || cl.align.text != "c") cl.offset*cl.cex*0.9*base_size else 0
+    add(corr_text_layer(z_text, size = cl.cex*base_size/ggplot2::.pt, pad_pt = pad))
+  }
+
+  # Variable labels
+  srt_rad <- tl.srt*pi/180
+  tl_hjust <- if (tl.srt == 0) 0.5 else 0
+  tl_pad <- tl.offset*tl.cex*0.9*base_size
+  has_expr <- any(grepl("^[:=$]", c(row_names, col_names)))
+  longest_tl <- function(x) max(grid::unit(rep_len(tl.cex*base_size/12, length(x)), "strwidth", data = as.list(sub("^[:=$]", "", x))))
+  axis_left <- tl.pos %in% c("lt", "ld", "l")
+  axis_top <- tl.pos %in% c("lt", "td")
+  corr_label_parse <- function(x) {
+    idx <- grepl("^[:=$]", x)
+    x[idx] <- substring(x[idx], 2L)
+    x[!idx] <- encodeString(x[!idx], quote = "\"")
+    x
+  }
+  if (tl.pos == "ld") {
+    # Column labels just above the diagonal
+    z <- vec_to_df(
+      x = m1:m2,
+      y = n2 - (m1:m2 - m1) + 0.5,
+      hjust = tl_hjust,
+      vjust = 0,
+      angle = tl.srt,
+      colour = tl.col
+    )
+    z$label <- if (has_expr) corr_label_parse(col_names) else col_names
+    add(corr_text_layer(z, size = tl.cex*base_size/ggplot2::.pt, pad_pt = tl_pad, parse = has_expr))
+    margin_extra$t <- longest_tl(col_names)*abs(sin(srt_rad)) + grid::unit(tl_pad + if (tl.srt == 0) 1.2*base_size*tl.cex else 0, "pt")
+    if (tl.srt %% 180 != 90) {
+      margin_extra$r <- if (is.null(margin_extra$r)) longest_tl(col_names)*abs(cos(srt_rad)) else max(margin_extra$r, longest_tl(col_names)*abs(cos(srt_rad)))
+    }
+  } else if (tl.pos == "td") {
+    # Row labels just left of the diagonal
+    z <- vec_to_df(
+      x = m1 + seq_along(row_names) - 1L - 0.5,
+      y = n2:n1,
+      hjust = 1,
+      vjust = 0.5,
+      angle = 0,
+      colour = tl.col
+    )
+    z$label <- if (has_expr) corr_label_parse(row_names) else row_names
+    add(corr_text_layer(z, size = tl.cex*base_size/ggplot2::.pt, pad_pt = tl_pad, parse = has_expr))
+    margin_extra$l <- longest_tl(row_names) + grid::unit(tl_pad, "pt")
+  } else if (tl.pos == "d") {
+    k <- seq_len(min(n, m, nn + 1L)) - 1L
+    z <- tiles(m1 + k, n2 - k)
+    add(ggplot2::geom_rect(
+      data = z,
+      mapping = aes_rect,
+      fill = bg,
+      colour = addgrid.col,
+      linewidth = inv_pt
+    ))
+    z <- vec_to_df(
+      x = m1 + k,
+      y = n2 - k,
+      hjust = 0.5,
+      vjust = 0.5,
+      angle = 0,
+      colour = tl.col
+    )
+    z$label <- if (has_expr) corr_label_parse(col_names[k + 1L]) else col_names[k + 1L]
+    add(corr_text_layer(z, size = tl.cex*base_size/ggplot2::.pt, parse = has_expr))
+  }
+
+  # Outer border and clustering rectangles
+  if (type == "full" && plotCI == "n" && !is.na(addgrid.col)) {
+    z <- vec_to_df(
+      xmin = m1 - 0.5,
+      xmax = m2 + 0.5,
+      ymin = n1 - 0.5,
+      ymax = n2 + 0.5
+    )
+    add(ggplot2::geom_rect(
+      data = z,
+      mapping = aes_rect,
+      fill = NA,
+      colour = addgrid.col,
+      linewidth = inv_pt
+    ))
+  }
+  if (!is.null(addrect) && order == "hclust" && type == "full") {
+    corr_hclust_rect <- function(corr, k, method) {
+      n <- nrow(corr)
+      tree <- stats::hclust(stats::as.dist(1 - corr), method = method)
+      hc <- stats::cutree(tree, k = k)
+      counts <- tabulate(hc)[unique.default(hc[tree$order])]
+      cu <- c(0, cumsum(counts))
+      vec_to_df(
+        xmin = cu[-(k + 1L)] + 0.5,
+        xmax = cu[-1L] + 0.5,
+        ymin = n - cu[-1L] + 0.5,
+        ymax = n - cu[-(k + 1L)] + 0.5
+      )
+    }
+    add(ggplot2::geom_rect(
+      data = corr_hclust_rect(corr, k = addrect, method = hclust.method),
+      mapping = aes_rect,
+      fill = NA,
+      colour = rect.col,
+      linewidth = rect.lwd/ggplot2::.pt
+    ))
+  }
+
+  # Plot limits (matches corrplot, including 1% padding)
+  xlim <- c(m1 - 0.5, m2 + 0.5 + mm*cl.ratio*(cl.pos == "r"))
+  ylim <- c(n1 - 0.5 - nn*cl.ratio*(cl.pos == "b"), n2 + 0.5)
+  xlim <- xlim + diff(xlim)*0.01*c(-1, 1)
+  ylim <- ylim + diff(ylim)*0.01*c(-1, 1)
+
+  # Margins: user "mar" (lines) plus room for labels drawn outside the panel
+  line_pt <- 1.2*base_size
+  mar <- rep_len(mar, 4L)
+  corr_margin <- function(base_pt, extra = NULL) {
+    out <- grid::unit(base_pt + 2, "pt")
+    if (is.null(extra)) out else out + extra
+  }
+  plot_margin <- grid::unit.c(
+    corr_margin(mar[3L]*line_pt, margin_extra$t),
+    corr_margin(mar[4L]*line_pt, margin_extra$r),
+    corr_margin(mar[1L]*line_pt, margin_extra$b),
+    corr_margin(mar[2L]*line_pt, margin_extra$l)
+  )
+
+  # Axis labels (used for left and top variable labels)
+  labels_axis <- if (has_expr) {
+    # Labels as expressions when prefixed by ":", "=" or "$" (for axis labels)
+    function(x) {
+      idx <- grepl("^[:=$]", x)
+      out <- as.list(x)
+      out[idx] <- lapply(substring(x[idx], 2L), str2lang)
+      as.expression(out)
+    }
+  } else {
+    identity
+  }
+  scale_x <- if (axis_top) {
+    ggplot2::scale_x_continuous(
+      breaks = m1:m2,
+      labels = labels_axis(col_names),
+      position = x_axis_position
+    )
+  } else {
+    ggplot2::scale_x_continuous(breaks = NULL)
+  }
+  scale_y <- if (axis_left) {
+    ggplot2::scale_y_continuous(
+      breaks = n2:n1,
+      labels = labels_axis(row_names)
+    )
+  } else {
+    ggplot2::scale_y_continuous(breaks = NULL)
+  }
+  axis_text_top <- if (axis_top) {
+    ggplot2::element_text(
+      colour = tl.col,
+      size = base_size*tl.cex,
+      angle = tl.srt,
+      hjust = tl_hjust,
+      vjust = 0,
+      margin = ggplot2::margin(b = tl_pad)
+    )
+  } else {
+    ggplot2::element_blank()
+  }
+  axis_text_left <- if (axis_left) {
+    ggplot2::element_text(
+      colour = tl.col,
+      size = base_size*tl.cex,
+      hjust = 1,
+      vjust = 0.5,
+      margin = ggplot2::margin(r = tl_pad)
+    )
+  } else {
+    ggplot2::element_blank()
+  }
+
+  # Main data mirrors "corrPos" from corrplot
+  corr_pos <- vec_to_df(
+    xName = colnames(corr)[pos$col],
+    yName = rownames(corr)[pos$row],
+    x = pos$x,
+    y = pos$y,
+    corr = dat
+  )
+  if (!is.null(p_values) && length(p_values) == n_dat) {
+    corr_pos$p.value <- p_values
+  }
+  corr_pos <- corr_pos[order(corr_pos$x, -corr_pos$y), , drop = FALSE]
+  rownames(corr_pos) <- NULL
+  p <- ggplot2::ggplot(corr_pos) +
+    layers +
+    ggplot2::scale_fill_identity() +
+    ggplot2::scale_colour_identity() +
+    scale_x +
+    scale_y +
+    ggplot2::coord_fixed(
+      ratio = win.asp,
+      xlim = xlim,
+      ylim = ylim,
+      expand = FALSE,
+      clip = "off"
+    ) +
+    ggplot2::theme_void(base_size = base_size) +
+    ggplot2::theme(
+      axis.text.x.top = axis_text_top,
+      axis.text.y.left = axis_text_left,
+      axis.ticks.length = grid::unit(0, "pt"),
+      plot.margin = plot_margin,
+      plot.title = ggplot2::element_text(
+        size = 1.2*base_size,
+        face = "bold",
+        hjust = 0.5,
+        margin = ggplot2::margin(b = 0.5*base_size)
+      )
+    )
+  if (!is.null(title) && nzchar(title)) {
+    p <- p + ggplot2::ggtitle(title)
+  }
+  attr(p, "corr") <- corr
+  p
+}
+
+#' Get diverging colors for `ggcorrplot`
+#'
+#' Same as `corrplot::COL2`. Palettes are from RColorBrewer with the middle color changed to white
+#' @param diverging Palette name. Options: `"RdBu"` (default), `"BrBG"`, `"PiYG"`, `"PRGn"`, `"PuOr"`, `"RdYlBu"`
+#' @param n Number of colors. Default is `200`
+#' @returns Character vector of hexadecimal codes with length `n`
+#' @export
+corr_col2 <- function(diverging = c("RdBu", "BrBG", "PiYG", "PRGn", "PuOr", "RdYlBu"), n = 200L) {
+  diverging <- match.arg(diverging)
+  colors <- switch(
+    diverging,
+    RdBu = c(
+      "#67001F",
+      "#B2182B",
+      "#D6604D",
+      "#F4A582",
+      "#FDDBC7",
+      "#FFFFFF",
+      "#D1E5F0",
+      "#92C5DE",
+      "#4393C3",
+      "#2166AC",
+      "#053061"
+    ),
+    BrBG = c(
+      "#543005",
+      "#8C510A",
+      "#BF812D",
+      "#DFC27D",
+      "#F6E8C3",
+      "#FFFFFF",
+      "#C7EAE5",
+      "#80CDC1",
+      "#35978F",
+      "#01665E",
+      "#003C30"
+    ),
+    PiYG = c(
+      "#8E0152",
+      "#C51B7D",
+      "#DE77AE",
+      "#F1B6DA",
+      "#FDE0EF",
+      "#FFFFFF",
+      "#E6F5D0",
+      "#B8E186",
+      "#7FBC41",
+      "#4D9221",
+      "#276419"
+    ),
+    PRGn = c(
+      "#40004B",
+      "#762A83",
+      "#9970AB",
+      "#C2A5CF",
+      "#E7D4E8",
+      "#FFFFFF",
+      "#D9F0D3",
+      "#A6DBA0",
+      "#5AAE61",
+      "#1B7837",
+      "#00441B"
+    ),
+    PuOr = c(
+      "#7F3B08",
+      "#B35806",
+      "#E08214",
+      "#FDB863",
+      "#FEE0B6",
+      "#FFFFFF",
+      "#D8DAEB",
+      "#B2ABD2",
+      "#8073AC",
+      "#542788",
+      "#2D004B"
+    ),
+    RdYlBu = c(
+      "#A50026",
+      "#D73027",
+      "#F46D43",
+      "#FDAE61",
+      "#FEE090",
+      "#FFFFFF",
+      "#E0F3F8",
+      "#ABD9E9",
+      "#74ADD1",
+      "#4575B4",
+      "#313695"
+    )
+  )
+  grDevices::colorRampPalette(colors)(n)
+}
+
+#' Get sequential colors for `ggcorrplot`
+#'
+#' Same as `corrplot::COL1`. Palettes are from RColorBrewer
+#' @param sequential Palette name. Options: `"Oranges"`, `"Purples"`, `"Reds"`, `"Blues"`, `"Greens"`, `"Greys"`, `"OrRd"`, `"YlOrRd"`, `"YlOrBr"`, `"YlGn"`. Default is `"Oranges"`
+#' @param n Number of colors. Default is `200`
+#' @returns Character vector of hexadecimal codes with length `n`
+#' @export
+corr_col1 <- function(sequential = c("Oranges", "Purples", "Reds", "Blues", "Greens", "Greys", "OrRd", "YlOrRd", "YlOrBr", "YlGn"), n = 200L) {
+  sequential <- match.arg(sequential)
+  colors <- switch(
+    sequential,
+    Oranges = c(
+      "#FFF5EB",
+      "#FEE6CE",
+      "#FDD0A2",
+      "#FDAE6B",
+      "#FD8D3C",
+      "#F16913",
+      "#D94801",
+      "#A63603",
+      "#7F2704"
+    ),
+    Purples = c(
+      "#FCFBFD",
+      "#EFEDF5",
+      "#DADAEB",
+      "#BCBDDC",
+      "#9E9AC8",
+      "#807DBA",
+      "#6A51A3",
+      "#54278F",
+      "#3F007D"
+    ),
+    Reds = c(
+      "#FFF5F0",
+      "#FEE0D2",
+      "#FCBBA1",
+      "#FC9272",
+      "#FB6A4A",
+      "#EF3B2C",
+      "#CB181D",
+      "#A50F15",
+      "#67000D"
+    ),
+    Blues = c(
+      "#F7FBFF",
+      "#DEEBF7",
+      "#C6DBEF",
+      "#9ECAE1",
+      "#6BAED6",
+      "#4292C6",
+      "#2171B5",
+      "#08519C",
+      "#08306B"
+    ),
+    Greens = c(
+      "#F7FCF5",
+      "#E5F5E0",
+      "#C7E9C0",
+      "#A1D99B",
+      "#74C476",
+      "#41AB5D",
+      "#238B45",
+      "#006D2C",
+      "#00441B"
+    ),
+    Greys = c(
+      "#FFFFFF",
+      "#F0F0F0",
+      "#D9D9D9",
+      "#BDBDBD",
+      "#969696",
+      "#737373",
+      "#525252",
+      "#252525",
+      "#000000"
+    ),
+    OrRd = c(
+      "#FFF7EC",
+      "#FEE8C8",
+      "#FDD49E",
+      "#FDBB84",
+      "#FC8D59",
+      "#EF6548",
+      "#D7301F",
+      "#B30000",
+      "#7F0000"
+    ),
+    YlOrRd = c(
+      "#FFFFCC",
+      "#FFEDA0",
+      "#FED976",
+      "#FEB24C",
+      "#FD8D3C",
+      "#FC4E2A",
+      "#E31A1C",
+      "#BD0026",
+      "#800026"
+    ),
+    YlOrBr = c(
+      "#FFFFE5",
+      "#FFF7BC",
+      "#FEE391",
+      "#FEC44F",
+      "#FE9929",
+      "#EC7014",
+      "#CC4C02",
+      "#993404",
+      "#662506"
+    ),
+    YlGn = c(
+      "#FFFFE5",
+      "#F7FCB9",
+      "#D9F0A3",
+      "#ADDD8E",
+      "#78C679",
+      "#41AB5D",
+      "#238443",
+      "#006837",
+      "#004529"
+    )
+  )
+  grDevices::colorRampPalette(colors)(n)
+}

@@ -1,0 +1,193 @@
+[
+    {
+        "file": "/Users/michaelabers/Desktop/R packages/flowkitr/src/gating.c",
+        "file_last_write": 1796408066.0,
+        "definitions": [
+            {
+                "usr": "c:gating.c@F@is_left",
+                "kind": 6,
+                "parent_name": "",
+                "name": "is_left(double, double, double, double, double, double)",
+                "file": "/Users/michaelabers/Desktop/R packages/flowkitr/src/gating.c",
+                "line": 10,
+                "column": 15,
+                "hidden": false
+            },
+            {
+                "usr": "c:@F@C_points_in_polygon",
+                "kind": 6,
+                "parent_name": "",
+                "name": "C_points_in_polygon(SEXP, SEXP, SEXP, SEXP)",
+                "file": "/Users/michaelabers/Desktop/R packages/flowkitr/src/gating.c",
+                "line": 14,
+                "column": 6,
+                "hidden": false
+            }
+        ],
+        "hidden": false
+    },
+    {
+        "file": "/Users/michaelabers/Desktop/R packages/flowkitr/src/init.c",
+        "file_last_write": 1796408069.0,
+        "definitions": [
+            {
+                "usr": "c:@F@R_init_flowkitr",
+                "kind": 6,
+                "parent_name": "",
+                "name": "R_init_flowkitr(DllInfo *)",
+                "file": "/Users/michaelabers/Desktop/R packages/flowkitr/src/init.c",
+                "line": 16,
+                "column": 6,
+                "hidden": false
+            }
+        ],
+        "hidden": false
+    },
+    {
+        "file": "/Users/michaelabers/Desktop/R packages/flowkitr/src/logicle.c",
+        "file_last_write": 1796408057.0,
+        "definitions": [
+            {
+                "usr": "c:logicle.c@573@macro@N_TAYLOR",
+                "kind": 9,
+                "parent_name": "",
+                "name": "N_TAYLOR",
+                "file": "/Users/michaelabers/Desktop/R packages/flowkitr/src/logicle.c",
+                "line": 18,
+                "column": 9,
+                "hidden": false
+            },
+            {
+                "usr": "c:@SA@scale_params",
+                "kind": 3,
+                "parent_name": "",
+                "name": "scale_params",
+                "file": "/Users/michaelabers/Desktop/R packages/flowkitr/src/logicle.c",
+                "line": 20,
+                "column": 9,
+                "hidden": false
+            },
+            {
+                "usr": "c:@T@scale_params",
+                "kind": 8,
+                "parent_name": "",
+                "name": "scale_params",
+                "file": "/Users/michaelabers/Desktop/R packages/flowkitr/src/logicle.c",
+                "line": 26,
+                "column": 3,
+                "hidden": false
+            },
+            {
+                "usr": "c:logicle.c@F@solve_d",
+                "kind": 6,
+                "parent_name": "",
+                "name": "solve_d(double, double)",
+                "file": "/Users/michaelabers/Desktop/R packages/flowkitr/src/logicle.c",
+                "line": 29,
+                "column": 15,
+                "hidden": false
+            },
+            {
+                "usr": "c:logicle.c@F@logicle_init",
+                "kind": 6,
+                "parent_name": "",
+                "name": "logicle_init(scale_params *, double, double, double, double)",
+                "file": "/Users/michaelabers/Desktop/R packages/flowkitr/src/logicle.c",
+                "line": 67,
+                "column": 13,
+                "hidden": false
+            },
+            {
+                "usr": "c:logicle.c@F@series_biexponential",
+                "kind": 6,
+                "parent_name": "",
+                "name": "series_biexponential(const scale_params *, double)",
+                "file": "/Users/michaelabers/Desktop/R packages/flowkitr/src/logicle.c",
+                "line": 92,
+                "column": 15,
+                "hidden": false
+            },
+            {
+                "usr": "c:logicle.c@F@logicle_scale_value",
+                "kind": 6,
+                "parent_name": "",
+                "name": "logicle_scale_value(const scale_params *, double)",
+                "file": "/Users/michaelabers/Desktop/R packages/flowkitr/src/logicle.c",
+                "line": 99,
+                "column": 15,
+                "hidden": false
+            },
+            {
+                "usr": "c:logicle.c@F@logicle_inverse_value",
+                "kind": 6,
+                "parent_name": "",
+                "name": "logicle_inverse_value(const scale_params *, double)",
+                "file": "/Users/michaelabers/Desktop/R packages/flowkitr/src/logicle.c",
+                "line": 132,
+                "column": 15,
+                "hidden": false
+            },
+            {
+                "usr": "c:logicle.c@F@taylor_series",
+                "kind": 6,
+                "parent_name": "",
+                "name": "taylor_series(const scale_params *, double)",
+                "file": "/Users/michaelabers/Desktop/R packages/flowkitr/src/logicle.c",
+                "line": 146,
+                "column": 15,
+                "hidden": false
+            },
+            {
+                "usr": "c:logicle.c@F@hyperlog_init",
+                "kind": 6,
+                "parent_name": "",
+                "name": "hyperlog_init(scale_params *, double, double, double, double)",
+                "file": "/Users/michaelabers/Desktop/R packages/flowkitr/src/logicle.c",
+                "line": 153,
+                "column": 13,
+                "hidden": false
+            },
+            {
+                "usr": "c:logicle.c@F@hyperlog_scale_value",
+                "kind": 6,
+                "parent_name": "",
+                "name": "hyperlog_scale_value(const scale_params *, double)",
+                "file": "/Users/michaelabers/Desktop/R packages/flowkitr/src/logicle.c",
+                "line": 184,
+                "column": 15,
+                "hidden": false
+            },
+            {
+                "usr": "c:logicle.c@F@hyperlog_inverse_value",
+                "kind": 6,
+                "parent_name": "",
+                "name": "hyperlog_inverse_value(const scale_params *, double)",
+                "file": "/Users/michaelabers/Desktop/R packages/flowkitr/src/logicle.c",
+                "line": 213,
+                "column": 15,
+                "hidden": false
+            },
+            {
+                "usr": "c:@F@C_logicle",
+                "kind": 6,
+                "parent_name": "",
+                "name": "C_logicle(SEXP, SEXP, SEXP, SEXP, SEXP, SEXP, SEXP)",
+                "file": "/Users/michaelabers/Desktop/R packages/flowkitr/src/logicle.c",
+                "line": 227,
+                "column": 6,
+                "hidden": false
+            },
+            {
+                "usr": "c:@F@C_wsp_log_root",
+                "kind": 6,
+                "parent_name": "",
+                "name": "C_wsp_log_root(SEXP, SEXP)",
+                "file": "/Users/michaelabers/Desktop/R packages/flowkitr/src/logicle.c",
+                "line": 255,
+                "column": 6,
+                "hidden": false
+            }
+        ],
+        "hidden": false
+    }
+]
