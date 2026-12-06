@@ -2,6 +2,8 @@
 
 An R implementation of the Python package [FlowKit](https://github.com/whitews/flowkit) (v1.3.2) for flow cytometry analysis. It does not use flowCore, flowWorkspace or CytoML: FCS reading/writing, the Logicle/Hyperlog math, the gating engine, Gating-ML 2.0 and FlowJo workspace support are all implemented here (C for the numerical kernels, `xml2` for XML, `R6` for the object model, `ggplot2` for plots).
 
+Note that this package was written using Claude Opus 5.5.
+
 ## Install
 
 ```r
