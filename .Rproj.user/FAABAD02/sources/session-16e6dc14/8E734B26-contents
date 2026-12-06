@@ -1,6 +1,0 @@
-n_col <- length(col)
-ci_col <- function(x) col[pmin(n_col, pmax(1L, ceiling((x + 1)*n_col/2)))]
-col_big <- ci_col(big_abs)
-col_small <- ci_col(small_abs)
-
-
